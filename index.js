@@ -1,25 +1,51 @@
-import Fastify from 'fastify'
-import { config } from "dotenv";
-import * as formbody from "@fastify/formbody";
+import Fastify from 'fastify';
+import { config } from 'dotenv';
+import formbody from '@fastify/formbody';
 import sendmail from './sendmail.js';
 
 config();
 
-const fastify = Fastify({
-  logger: true
-})
-fastify.register(formbody)
+const fastify = Fastify({ logger: true, trustProxy: true });
+await fastify.register(formbody);
 
-// Declare a route
-fastify.post('/api/contact', async function (request, reply) {
-  await sendmail(request.body.email, request.body.message);
-  return reply.redirect(request.body.redirect);
+const schema = {
+  body: {
+    type: 'object',
+    required: ['email', 'message'],
+    properties: {
+      email: { type: 'string', format: 'email', maxLength: 254 },
+      message: { type: 'string', minLength: 1, maxLength: 5000 },
+    },
+  },
+};
+
+fastify.post('/api/contact', { schema }, async (request, reply) => {
+  const res = await fetch('https://www.google.com/recaptcha/api/siteverify', {
+    method: 'POST',
+    body: new URLSearchParams({
+      secret: process.env.RECAPTCHA_SECRET,
+      response: request.body['g-recaptcha-response'] ?? '',
+      remoteip: request.ip,
+    }),
+  });
+  const data = await res.json();
+
+  if (!data.success) {
+    return reply.redirect('/contact?error=captcha');
+  }
+
+  try {
+    await sendmail(request.body.email, request.body.message);
+  } catch (err) {
+    request.log.error(err);
+    return reply.redirect('/contact?error=mail');
+  }
+  return reply.redirect('/contact?sent=1');
 });
 
-// Run the server!
-fastify.listen({ port: 3000, host: '127.0.0.1' }, function (err, address) {
+fastify.listen({ port: 3000, host: '127.0.0.1' }, (err) => {
   if (err) {
-    fastify.log.error(err)
-    process.exit(1)
+    fastify.log.error(err);
+    process.exit(1);
   }
-})
+});
