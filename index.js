@@ -8,9 +8,9 @@ await fastify.register(formbody);
 const schema = {
   body: {
     type: 'object',
-    required: ['email', 'message'],
+    required: ['email', 'message', 'name'],
     properties: {
-      name: { type: 'string', format: 'email', maxLength: 254 },
+      name: { type: 'string', minLength: 1, maxLength: 254 },
       email: { type: 'string', format: 'email', maxLength: 254 },
       message: { type: 'string', minLength: 1, maxLength: 5000 },
     },
