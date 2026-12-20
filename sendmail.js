@@ -10,13 +10,13 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-export default async (email, message) => {
+export default async (email, message, name) => {
   const info = await transporter.sendMail({
     from: '"Alexander Botteram" <noreply@toodles.botter.am>',
     to: "alexander@botter.am",
     replyTo: email,
     subject: "Bericht ontvangen op alexander.botter.am",
-    text: `Van ${email}:\n\n${message}`,
+    text: `Van ${name}(${email}):\n\n${message}`,
   });
 
   console.log("Message sent: %s", info.messageId);

@@ -1,9 +1,6 @@
 import Fastify from 'fastify';
-import { config } from 'dotenv';
 import formbody from '@fastify/formbody';
 import sendmail from './sendmail.js';
-
-config();
 
 const fastify = Fastify({ logger: true, trustProxy: true });
 await fastify.register(formbody);
@@ -13,6 +10,7 @@ const schema = {
     type: 'object',
     required: ['email', 'message'],
     properties: {
+      name: { type: 'string', format: 'email', maxLength: 254 },
       email: { type: 'string', format: 'email', maxLength: 254 },
       message: { type: 'string', minLength: 1, maxLength: 5000 },
     },
@@ -35,7 +33,7 @@ fastify.post('/api/contact', { schema }, async (request, reply) => {
   }
 
   try {
-    await sendmail(request.body.email, request.body.message);
+    await sendmail(request.body.email, request.body.message, request.body.name);
   } catch (err) {
     request.log.error(err);
     return reply.redirect('/contact?error=mail');
