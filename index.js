@@ -29,6 +29,7 @@ fastify.post('/api/contact', { schema }, async (request, reply) => {
   const data = await res.json();
 
   if (!data.success) {
+    request.log.error(res.data);
     return reply.redirect('/contact?error=captcha');
   }
 
